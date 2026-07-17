@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Grok Build Auth · 控制台</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --bg2: #12161f;
+      --bg3: #1a2030;
+      --border: #2a3348;
+      --text: #e8ecf4;
+      --muted: #8b95a8;
+      --accent: #6ea8ff;
+      --accent2: #a78bfa;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --radius: 12px;
+      --font: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --mono: "Cascadia Code", "Consolas", "SF Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(110,168,255,.12), transparent 60%),
+        radial-gradient(900px 500px at 90% 0%, rgba(167,139,250,.10), transparent 55%),
+        var(--bg);
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 48px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 22px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: grid; place-items: center; font-weight: 800; color: #0b0d12;
+      box-shadow: 0 8px 24px rgba(110,168,255,.25);
+    }
+    h1 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; }
+    .sub { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px; background: var(--bg2);
+      border: 1px solid var(--border); font-size: .85rem;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.running { background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: pulse 1.2s infinite; }
+    .dot.done { background: var(--ok); }
+    .dot.error { background: var(--err); }
+    @keyframes pulse { 50% { opacity: .4; } }
+
+    .tabs {
+      display: flex; gap: 6px; background: var(--bg2); padding: 6px;
+      border-radius: 14px; border: 1px solid var(--border); margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 10px 16px; border-radius: 10px; cursor: pointer;
+      font-size: .92rem; font-weight: 600; transition: .15s;
+    }
+    .tab:hover { color: var(--text); background: var(--bg3); }
+    .tab.active { color: #0b0d12; background: linear-gradient(135deg, var(--accent), #8bb6ff); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: 1.1fr .9fr; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: rgba(18,22,31,.88); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px 18px 16px;
+      backdrop-filter: blur(8px);
+    }
+    .card h2 {
+      margin: 0 0 14px; font-size: 1rem; font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card h2 span.badge {
+      font-size: .72rem; font-weight: 600; color: var(--muted);
+      background: var(--bg3); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 999px;
+    }
+
+    label.field { display: block; margin-bottom: 12px; }
+    label.field > span {
+      display: block; font-size: .78rem; color: var(--muted);
+      margin-bottom: 6px; font-weight: 600; letter-spacing: .02em;
+    }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 10px 12px;
+      font-size: .92rem; outline: none; transition: border-color .15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 80px; resize: vertical; font-family: var(--mono); font-size: .82rem; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+
+    .checks { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 4px 0 12px; }
+    .check {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: .88rem; color: var(--text); cursor: pointer; user-select: none;
+    }
+    .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    button.btn {
+      border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700;
+      font-size: .9rem; cursor: pointer; transition: .15s transform, .15s opacity;
+    }
+    button.btn:active { transform: scale(.98); }
+    button.btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #8bb6ff); color: #0b0d12;
+      box-shadow: 0 6px 18px rgba(110,168,255,.25);
+    }
+    .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(248,113,113,.15); color: var(--err); border: 1px solid rgba(248,113,113,.35); }
+    .btn-ok { background: rgba(52,211,153,.15); color: var(--ok); border: 1px solid rgba(52,211,153,.35); }
+
+    .hint { font-size: .8rem; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+    .toast {
+      position: fixed; right: 18px; bottom: 18px; z-index: 50;
+      background: var(--bg2); border: 1px solid var(--border);
+      padding: 12px 16px; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.4);
+      max-width: 360px; display: none; font-size: .9rem;
+    }
+    .toast.show { display: block; animation: fadein .2s ease; }
+    @keyframes fadein { from { opacity: 0; transform: translateY(8px); } }
+
+    .logbox {
+      background: #07090e; border: 1px solid var(--border); border-radius: 10px;
+      height: 420px; overflow: auto; padding: 12px; font-family: var(--mono);
+      font-size: .8rem; line-height: 1.55;
+    }
+    .log-line { white-space: pre-wrap; word-break: break-word; }
+    .log-line .ts { color: #4b5568; margin-right: 8px; }
+    .log-line.info { color: #c7d2e0; }
+    .log-line.success { color: var(--ok); }
+    .log-line.warn { color: var(--warn); }
+    .log-line.error { color: var(--err); }
+    .log-line.sys { color: #64748b; }
+
+    .summary {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px;
+    }
+    @media (max-width: 720px) { .summary { grid-template-columns: 1fr 1fr; } }
+    .stat {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; text-align: center;
+    }
+    .stat .n { font-size: 1.4rem; font-weight: 800; }
+    .stat .l { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: .72rem; font-weight: 700;
+    }
+    .tag-ok { background: rgba(52,211,153,.15); color: var(--ok); }
+    .tag-err { background: rgba(248,113,113,.15); color: var(--err); }
+    .tag-muted { background: var(--bg3); color: var(--muted); }
+
+    .secret-row { display: flex; gap: 8px; }
+    .secret-row input { flex: 1; }
+    .secret-row button { white-space: nowrap; }
+
+    .empty { color: var(--muted); text-align: center; padding: 28px 12px; font-size: .9rem; }
+    .footer-note {
+      margin-top: 22px; color: var(--muted); font-size: .78rem; line-height: 1.6;
+      border-top: 1px solid var(--border); padding-top: 14px;
+    }
+    code { font-family: var(--mono); background: var(--bg3); padding: 1px 6px; border-radius: 6px; font-size: .85em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">GB</div>
+        <div>
+          <h1>Grok Build Auth 控制台</h1>
+          <div class="sub">注册 · SSO · OAuth · CLIProxyAPI 导出</div>
+        </div>
+      </div>
+      <div class="status-pill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">空闲</span>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="run">运行任务</button>
+      <button class="tab" data-tab="config">环境配置</button>
+      <button class="tab" data-tab="files">Auth 文件</button>
+      <button class="tab" data-tab="sub2api">Sub2API 导入</button>
+      <button class="tab" data-tab="quota">额度探测</button>
+    </nav>
+
+    <!-- 运行 -->
+    <section class="panel active" id="panel-run">
+      <div class="grid grid-2">
+        <div class="card">
+          <h2>任务参数 <span class="badge">调用 run.py 逻辑</span></h2>
+          <div class="row">
+            <label class="field">
+              <span>账号数量 (-n)</span>
+              <input type="number" id="count" min="1" max="50" value="1" />
+            </label>
+            <label class="field">
+              <span>并发线程 (-t，仅注册阶段)</span>
+              <input type="number" id="threads" min="1" max="20" value="1" />
+            </label>
+          </div>
+          <div class="row">
+            <label class="field">
+              <span>邮箱后端 (-e)</span>
+              <select id="email_backend">
+                <option value="tempmail">tempmail（Tempmail.lol）</option>
+                <option value="cloudflare">cloudflare（自建 D1）</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>OAuth 超时（秒）</span>
+              <input type="number" id="oauth_timeout" min="30" max="600" value="180" />
+            </label>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="do_oauth" checked /> 执行 Build OAuth 并导出</label>
+            <label class="check"><input type="checkbox" id="oauth_debug" /> 协议调试日志</label>
+            <label class="check"><input type="checkbox" id="oauth_interactive_fallback" /> 失败时浏览器手动登录</label>
+            <label class="check"><input type="checkbox" id="no_oauth_protocol" /> 禁用纯协议 OAuth</label>
+            <label class="check"><input type="checkbox" id="oauth_headed" /> Playwright 有头模式</label>
+          </div>
+          <label class="field">
+            <span>CLIProxyAPI auth 目录（可空=默认）</span>
+            <input type="text" id="cliproxyapi_auth_dir" placeholder="例如 E:\CLIProxyAPI\data\auth" />
+          </label>
+          <div class="actions">
+            <button class="btn btn-primary" id="btnStart">开始运行</button>
+            <button class="btn btn-danger" id="btnStop" disabled>请求停止</button>
+            <button class="btn btn-secondary" id="btnClearLog">清空日志显示</button>
+          </div>
+          <p class="hint">
+            运行前请先在「环境配置」填写 <code>YESCAPTCHA_API_KEY</code> 与邮箱密钥。
+            仅限自有账号 / 授权研究场景使用。
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>结果摘要</h2>
+          <div class="summary" id="summaryBox">
+            <div class="stat"><div class="n" id="sTotal">-</div><div class="l">总数</div></div>
+            <div class="stat"><div class="n" id="sSso">-</div><div class="l">SSO OK</div></div>
+            <div class="stat"><div class="n" id="sBuild">-</div><div class="l">BUILD OK</div></div>
+            <div class="stat"><div class="n" id="sFail">-</div><div class="l">FAIL</div></div>
+          </div>
+          <div id="resultsTableWrap">
+            <div class="empty" id="resultsEmpty">尚无结果</div>
+            <table id="resultsTable" style="display:none">
+              <thead>
+                <tr><th>邮箱</th><th>状态</th><th>导出文件</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>实时日志 <span class="badge" id="logCount">0 行</span></h2>
+        <div class="logbox" id="logbox"></div>
+      </div>
+    </section>
+
+    <!-- 配置 -->
+    <section class="panel" id="panel-config">
+      <div class="card">
+        <h2>环境变量 <span class="badge">写入 .env</span></h2>
+        <div class="row">
+          <label class="field">
+            <span>YESCAPTCHA_API_KEY（打码，必填）</span>
+            <div class="secret-row">
+              <input type="password" id="YESCAPTCHA_API_KEY" placeholder="未设置则留空；已设置显示为掩码" autocomplete="off" />
+              <button type="button" class="btn btn-secondary" data-toggle-secret="YESCAPTCHA_API_KEY">显示</button>
+            </div>
+            <div class="hint" id="hint_YESCAPTCHA"></div>
+          </label>
+          <label class="field">
+            <span>TEMPMAIL_API_KEY（tempmail 后端）</span>
+            <div class="secret-row">
+              <input type="password" id="TEMPMAIL_API_KEY" placeholder="使用 tempmail 时必填" autocomplete="off" />
+              <button type="button" class="btn btn-secondary" data-toggle-secret="TEMPMAIL_API_KEY">显示</button>
+            </div>
+            <div class="hint" id="hint_TEMPMAIL"></div>
+          </label>
+        </div>
+        <div class="row">
+          <label class="field">
+            <span>HTTPS_PROXY</span>
+            <input type="text" id="HTTPS_PROXY" placeholder="http://127.0.0.1:7890" />
+          </label>
+          <label class="field">
+            <span>HTTP_PROXY</span>
+            <input type="text" id="HTTP_PROXY" placeholder="http://127.0.0.1:7890" />
+          </label>
+        </div>
+        <div class="row">
+          <label class="field">
+            <span>CLIPROXYAPI_AUTH_DIR</span>
+            <input type="text" id="CLIPROXYAPI_AUTH_DIR" placeholder="默认 ./cliproxyapi_auth" />
+          </label>
+          <label class="field">
+            <span>ALIAS_MAIL_DOMAINS（cloudflare 邮箱域名）</span>
+            <input type="text" id="ALIAS_MAIL_DOMAINS" placeholder="mail.example.com" />
+          </label>
+        </div>
+        <div class="row">
+          <label class="field">
+            <span>CLOUDFLARE_API_TOKEN</span>
+            <div class="secret-row">
+              <input type="password" id="CLOUDFLARE_API_TOKEN" autocomplete="off" />
+              <button type="button" class="btn btn-secondary" data-toggle-secret="CLOUDFLARE_API_TOKEN">显示</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>CLOUDFLARE_ACCOUNT_ID</span>
+            <input type="text" id="CLOUDFLARE_ACCOUNT_ID" />
+          </label>
+        </div>
+        <div class="row">
+          <label class="field">
+            <span>CLOUDFLARE_D1_DB_ID</span>
+            <input type="text" id="CLOUDFLARE_D1_DB_ID" />
+          </label>
+          <label class="field">
+            <span>ALIAS_EXTRA_DOMAINS</span>
+            <input type="text" id="ALIAS_EXTRA_DOMAINS" />
+          </label>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="clear_YESCAPTCHA" /> 清空 YesCaptcha 密钥</label>
+          <label class="check"><input type="checkbox" id="clear_TEMPMAIL" /> 清空 Tempmail 密钥</label>
+          <label class="check"><input type="checkbox" id="clear_CF" /> 清空 Cloudflare Token</label>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ok" id="btnSaveConfig">保存配置</button>
+          <button class="btn btn-secondary" id="btnReloadConfig">重新加载</button>
+        </div>
+        <p class="hint" id="configMeta"></p>
+      </div>
+    </section>
+
+    <!-- 文件 -->
+    <section class="panel" id="panel-files">
+      <div class="card">
+        <h2>Auth 导出文件 <span class="badge">cliproxyapi_auth</span></h2>
+        <div class="actions" style="margin-bottom:12px">
+          <button class="btn btn-secondary" id="btnRefreshFiles">刷新列表</button>
+        </div>
+        <div id="filesEmpty" class="empty">暂无文件</div>
+        <table id="filesTable" style="display:none">
+          <thead>
+            <tr>
+              <th>文件名</th><th>邮箱</th><th>类型</th><th>修改时间</th><th>状态</th><th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="card" style="margin-top:16px;display:none" id="fileDetailCard">
+        <h2>文件详情（已脱敏）</h2>
+        <pre id="fileDetail" style="margin:0;font-family:var(--mono);font-size:.8rem;white-space:pre-wrap;color:var(--muted)"></pre>
+      </div>
+    </section>
+
+    <!-- Sub2API -->
+    <section class="panel" id="panel-sub2api">
+      <div class="grid grid-2">
+        <div class="card">
+          <h2>Sub2API 站点配置 <span class="badge">写入 .env</span></h2>
+          <p class="hint" style="margin-top:0">
+            填写你自己的 Sub2API 站点、管理员 API Key 和目标分组名称，即可一键把本地 CPA 账号导入后台（platform=<b>grok</b>）。
+          </p>
+          <label class="field">
+            <span>Sub2API 站点地址</span>
+            <input type="text" id="SUB2API_BASE_URL" placeholder="https://your-sub2api.example.com" />
+          </label>
+          <label class="field">
+            <span>管理员 API Key</span>
+            <div class="secret-row">
+              <input type="password" id="SUB2API_ADMIN_API_KEY" placeholder="后台生成的管理员 Key" autocomplete="off" />
+              <button type="button" class="btn btn-secondary" data-toggle-secret="SUB2API_ADMIN_API_KEY">显示</button>
+            </div>
+            <div class="hint" id="hint_SUB2API_KEY"></div>
+          </label>
+          <label class="field">
+            <span>分组名称（按名称匹配，也可填数字 ID）</span>
+            <div class="secret-row">
+              <input type="text" id="SUB2API_GROUP_NAME" placeholder="例如 default / grok / 我的分组" list="sub2apiGroupList" />
+              <button type="button" class="btn btn-secondary" id="btnLoadGroups">拉取分组</button>
+            </div>
+            <datalist id="sub2apiGroupList"></datalist>
+          </label>
+          <div class="actions">
+            <button class="btn btn-secondary" id="btnSaveSub2apiCfg">保存配置</button>
+            <button class="btn btn-primary" id="btnTestSub2api">测试连接</button>
+          </div>
+          <div id="sub2apiConnResult" class="hint" style="margin-top:12px"></div>
+        </div>
+
+        <div class="card">
+          <h2>账号来源 &amp; 一键导入 <span class="badge">platform=grok</span></h2>
+          <p class="hint" style="margin-top:0">
+            选择含 CPA / xAI auth 的<strong>目录或单个 JSON</strong>。可只转换本地 JSON，也可直接导入远程 Sub2API。
+          </p>
+
+          <label class="field">
+            <span>输入路径（目录或 .json 文件）</span>
+            <div class="secret-row">
+              <input type="text" id="sub2apiInput" placeholder="例如 E:\grok\cliproxyapi_auth" />
+              <button type="button" class="btn btn-secondary" id="btnPickFolder">浏览…</button>
+            </div>
+          </label>
+
+          <div class="actions" style="margin-top:0;margin-bottom:12px" id="sub2apiPresets"></div>
+
+          <label class="field">
+            <span>本地输出 JSON（可选）</span>
+            <input type="text" id="sub2apiOutput" placeholder="默认：输入目录下 sub2api_accounts_import.json" />
+          </label>
+
+          <div class="row">
+            <label class="field">
+              <span>并发 concurrency</span>
+              <input type="number" id="sub2apiConcurrency" min="1" max="50" value="3" />
+            </label>
+            <label class="field">
+              <span>优先级 priority</span>
+              <input type="number" id="sub2apiPriority" min="1" max="100" value="50" />
+            </label>
+          </div>
+
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="sub2apiRecursive" /> 递归扫描子目录</label>
+            <label class="check"><input type="checkbox" id="sub2apiSaveJson" checked /> 同时保存本地 JSON</label>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-secondary" id="btnScanSub2api">扫描预览</button>
+            <button class="btn btn-secondary" id="btnConvertSub2api">仅转换 JSON</button>
+            <button class="btn btn-primary" id="btnImportSub2api">一键导入到 Sub2API</button>
+            <a class="btn btn-ok" id="btnDownloadSub2api" href="#" style="display:none;text-decoration:none;line-height:1.2">下载 JSON</a>
+          </div>
+          <p class="hint">
+            一键导入：转换 → 按分组名称解析 group_id → 调用 Sub2API
+            <code>POST /api/v1/admin/accounts/batch</code> 批量创建。
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:16px">
+        <div class="card">
+          <h2>扫描结果 <span class="badge" id="sub2apiScanCount">0 个文件</span></h2>
+          <div id="sub2apiScanEmpty" class="empty">选择目录后点「扫描预览」</div>
+          <table id="sub2apiScanTable" style="display:none">
+            <thead>
+              <tr><th>文件</th><th>邮箱</th><th>token</th><th>类型</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>导入 / 转换结果</h2>
+          <div id="sub2apiResult" class="hint">尚未操作</div>
+          <pre id="sub2apiPreview" style="display:none;margin-top:12px;font-family:var(--mono);font-size:.8rem;white-space:pre-wrap;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;max-height:320px;overflow:auto"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 额度 -->
+    <section class="panel" id="panel-quota">
+      <div class="card">
+        <h2>Build 额度探测</h2>
+        <p class="hint" style="margin-top:0">对 auth 目录中的 token 发一次最小请求，读取剩余额度信号（不完整打印 token）。</p>
+        <div class="actions">
+          <button class="btn btn-primary" id="btnProbe">开始探测</button>
+          <label class="check"><input type="checkbox" id="include_disabled" /> 包含 disabled 文件</label>
+        </div>
+        <div id="quotaEmpty" class="empty" style="margin-top:12px">尚未探测</div>
+        <table id="quotaTable" style="display:none;margin-top:12px">
+          <thead>
+            <tr>
+              <th>账号</th><th>文件</th><th>HTTP</th><th>剩余 tokens</th><th>限额</th><th>说明</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      本地服务默认监听 <code>http://127.0.0.1:8787</code>。
+      使用本工具即视为接受项目 <code>NOTICE</code> 条款；请勿用于未授权批量注册或滥用。
+      启动命令：<code>python web_gui.py</code>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    let lastLogId = 0;
+    let pollTimer = null;
+    let jobRunning = false;
+
+    function toast(msg, ms = 2600) {
+      const el = $("#toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), ms);
+    }
+
+    function setStatus(status, text) {
+      const dot = $("#statusDot");
+      dot.className = "dot " + (status || "");
+      $("#statusText").textContent = text || status || "空闲";
+      jobRunning = status === "running";
+      $("#btnStart").disabled = jobRunning;
+      $("#btnStop").disabled = !jobRunning;
+    }
+
+    // Tabs
+    $$(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $$(".tab").forEach((b) => b.classList.remove("active"));
+        $$(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        $("#panel-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "files") loadFiles();
+        if (btn.dataset.tab === "config") loadConfig();
+        if (btn.dataset.tab === "sub2api") {
+          loadSub2apiPresets();
+          loadSub2apiConfig();
+        }
+      });
+    });
+
+    // Logs
+    function appendLog(item) {
+      if (!item || item.msg === undefined) return;
+      if (String(item.msg).startsWith("__status__:")) return;
+      const box = $("#logbox");
+      const div = document.createElement("div");
+      div.className = "log-line " + (item.level || "info");
+      div.innerHTML = `<span class="ts">${item.ts || ""}</span>${escapeHtml(item.msg)}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      if (item.id) lastLogId = Math.max(lastLogId, item.id);
+      $("#logCount").textContent = box.children.length + " 行";
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    $("#btnClearLog").addEventListener("click", () => {
+      $("#logbox").innerHTML = "";
+      $("#logCount").textContent = "0 行";
+    });
+
+    async function pollJob() {
+      try {
+        const res = await fetch("/api/job?after=" + lastLogId);
+        const data = await res.json();
+        if (!data.ok) return;
+        (data.logs || []).forEach(appendLog);
+        const job = data.job || {};
+        if (job.status === "running") {
+          setStatus("running", "运行中 · " + (job.id || ""));
+        } else if (job.status === "done") {
+          setStatus("done", "已完成 · " + (job.id || ""));
+          renderResults(job);
+        } else if (job.status === "error") {
+          setStatus("error", "失败 · " + (job.error || job.id || ""));
+          renderResults(job);
+        } else {
+          setStatus("", "空闲");
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function renderResults(job) {
+      const s = job.summary || {};
+      $("#sTotal").textContent = s.total ?? "-";
+      $("#sSso").textContent = s.sso_ok ?? "-";
+      $("#sBuild").textContent = s.build_ok ?? "-";
+      $("#sFail").textContent = s.fail ?? "-";
+
+      const results = job.results || [];
+      const table = $("#resultsTable");
+      const empty = $("#resultsEmpty");
+      const tbody = table.querySelector("tbody");
+      tbody.innerHTML = "";
+      if (!results.length) {
+        table.style.display = "none";
+        empty.style.display = "block";
+        return;
+      }
+      empty.style.display = "none";
+      table.style.display = "table";
+      results.forEach((r) => {
+        const tr = document.createElement("tr");
+        let tag = '<span class="tag tag-muted">未知</span>';
+        if (r.cliproxyapi_auth) tag = '<span class="tag tag-ok">BUILD</span>';
+        else if (r.has_sso && !r.error) tag = '<span class="tag tag-ok">SSO</span>';
+        else if (r.error) tag = '<span class="tag tag-err">FAIL</span>';
+        const file = r.cliproxyapi_auth
+          ? escapeHtml(String(r.cliproxyapi_auth).split(/[/\\\\]/).pop())
+          : (r.error ? escapeHtml(r.error) : "-");
+        tr.innerHTML = `<td>${escapeHtml(r.email || "?")}</td><td>${tag}</td><td style="font-family:var(--mono);font-size:.78rem">${file}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    $("#btnStart").addEventListener("click", async () => {
+      const body = {
+        count: Number($("#count").value || 1),
+        threads: Number($("#threads").value || 1),
+        email_backend: $("#email_backend").value,
+        do_oauth: $("#do_oauth").checked,
+        oauth_debug: $("#oauth_debug").checked,
+        oauth_interactive_fallback: $("#oauth_interactive_fallback").checked,
+        no_oauth_protocol: $("#no_oauth_protocol").checked,
+        oauth_headed: $("#oauth_headed").checked,
+        oauth_timeout: Number($("#oauth_timeout").value || 180),
+        cliproxyapi_auth_dir: $("#cliproxyapi_auth_dir").value.trim(),
+      };
+      try {
+        const res = await fetch("/api/job/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          toast(data.error || "启动失败");
+          return;
+        }
+        toast("任务已启动");
+        setStatus("running", "运行中 · " + data.job_id);
+        // 切换到日志区域可见
+      } catch (e) {
+        toast("请求失败: " + e.message);
+      }
+    });
+
+    $("#btnStop").addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/job/stop", { method: "POST" });
+        const data = await res.json();
+        toast(data.message || data.error || "已发送停止");
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+
+    // Config
+    const SECRET_FIELDS = ["YESCAPTCHA_API_KEY", "TEMPMAIL_API_KEY", "CLOUDFLARE_API_TOKEN"];
+    const PLAIN_FIELDS = [
+      "HTTPS_PROXY", "HTTP_PROXY", "CLIPROXYAPI_AUTH_DIR",
+      "ALIAS_MAIL_DOMAINS", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_D1_DB_ID", "ALIAS_EXTRA_DOMAINS",
+    ];
+
+    async function loadConfig() {
+      const res = await fetch("/api/config");
+      const data = await res.json();
+      if (!data.ok) return;
+      const c = data.config;
+      SECRET_FIELDS.forEach((k) => {
+        const info = c[k] || {};
+        const input = $("#" + k);
+        input.dataset.set = info.set ? "1" : "0";
+        input.value = "";
+        input.placeholder = info.set
+          ? `已设置（${info.masked}），留空表示不修改`
+          : "未设置";
+        const hint = $("#hint_" + k.replace("_API_KEY", "").replace("YESCAPTCHA", "YESCAPTCHA").split("_")[0]);
+      });
+      $("#hint_YESCAPTCHA").textContent = c.YESCAPTCHA_API_KEY?.set ? "当前已配置" : "尚未配置 — 任务无法启动";
+      $("#hint_TEMPMAIL").textContent = c.TEMPMAIL_API_KEY?.set ? "当前已配置" : "tempmail 后端需要此项";
+      PLAIN_FIELDS.forEach((k) => {
+        $("#" + k).value = c[k] || "";
+      });
+      const meta = c._meta || {};
+      $("#configMeta").textContent =
+        `配置文件: ${meta.env_path || ""}  ·  默认 auth 目录: ${meta.auth_dir || ""}`;
+      if (!$("#cliproxyapi_auth_dir").value && meta.auth_dir) {
+        $("#cliproxyapi_auth_dir").placeholder = meta.auth_dir;
+      }
+    }
+
+    $("#btnReloadConfig").addEventListener("click", () => loadConfig().then(() => toast("已重新加载")));
+    $("#btnSaveConfig").addEventListener("click", async () => {
+      const body = {};
+      SECRET_FIELDS.forEach((k) => {
+        const v = $("#" + k).value.trim();
+        if (v) body[k] = v;
+      });
+      PLAIN_FIELDS.forEach((k) => {
+        body[k] = $("#" + k).value.trim();
+      });
+      if ($("#clear_YESCAPTCHA").checked) body["YESCAPTCHA_API_KEY__clear"] = true;
+      if ($("#clear_TEMPMAIL").checked) body["TEMPMAIL_API_KEY__clear"] = true;
+      if ($("#clear_CF").checked) body["CLOUDFLARE_API_TOKEN__clear"] = true;
+
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        toast(data.message || "已保存");
+        $("#clear_YESCAPTCHA").checked = false;
+        $("#clear_TEMPMAIL").checked = false;
+        $("#clear_CF").checked = false;
+        loadConfig();
+      } else {
+        toast(data.error || "保存失败");
+      }
+    });
+
+    $$("[data-toggle-secret]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.toggleSecret;
+        const input = $("#" + id);
+        if (input.type === "password") {
+          input.type = "text";
+          btn.textContent = "隐藏";
+        } else {
+          input.type = "password";
+          btn.textContent = "显示";
+        }
+      });
+    });
+
+    // Files
+    async function loadFiles() {
+      const res = await fetch("/api/auth-files");
+      const data = await res.json();
+      const files = data.files || [];
+      const table = $("#filesTable");
+      const empty = $("#filesEmpty");
+      const tbody = table.querySelector("tbody");
+      tbody.innerHTML = "";
+      if (!files.length) {
+        table.style.display = "none";
+        empty.style.display = "block";
+        return;
+      }
+      empty.style.display = "none";
+      table.style.display = "table";
+      files.forEach((f) => {
+        const tr = document.createElement("tr");
+        const st = f.disabled
+          ? '<span class="tag tag-muted">disabled</span>'
+          : f.has_access_token
+            ? '<span class="tag tag-ok">ready</span>'
+            : '<span class="tag tag-err">no token</span>';
+        tr.innerHTML = `
+          <td style="font-family:var(--mono);font-size:.8rem">${escapeHtml(f.name)}</td>
+          <td>${escapeHtml(f.email || "-")}</td>
+          <td>${escapeHtml((f.type || "") + (f.auth_kind ? "/" + f.auth_kind : ""))}</td>
+          <td>${escapeHtml(f.mtime || "")}</td>
+          <td>${st}</td>
+          <td><button class="btn btn-secondary" data-file="${escapeHtml(f.name)}" style="padding:6px 10px;font-size:.8rem">查看</button></td>`;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll("[data-file]").forEach((btn) => {
+        btn.addEventListener("click", () => viewFile(btn.dataset.file));
+      });
+    }
+
+    async function viewFile(name) {
+      const res = await fetch("/api/auth-files/" + encodeURIComponent(name));
+      const data = await res.json();
+      const card = $("#fileDetailCard");
+      card.style.display = "block";
+      if (!data.ok) {
+        $("#fileDetail").textContent = data.error || "读取失败";
+        return;
+      }
+      $("#fileDetail").textContent = JSON.stringify(data.data, null, 2);
+    }
+
+    $("#btnRefreshFiles").addEventListener("click", () => loadFiles().then(() => toast("已刷新")));
+
+    // Sub2API convert + remote import
+    let lastSub2apiOutput = "";
+    let sub2apiKeyIsSet = false;
+
+    function sub2apiSitePayload() {
+      const payload = {
+        SUB2API_BASE_URL: $("#SUB2API_BASE_URL").value.trim(),
+        SUB2API_GROUP_NAME: $("#SUB2API_GROUP_NAME").value.trim(),
+        base_url: $("#SUB2API_BASE_URL").value.trim(),
+        group_name: $("#SUB2API_GROUP_NAME").value.trim(),
+      };
+      const key = $("#SUB2API_ADMIN_API_KEY").value.trim();
+      // 已保存密钥时，空或掩码表示沿用服务端 .env
+      if (key && !key.includes("*")) {
+        payload.SUB2API_ADMIN_API_KEY = key;
+        payload.admin_api_key = key;
+      }
+      return payload;
+    }
+
+    async function loadSub2apiConfig() {
+      try {
+        const res = await fetch("/api/sub2api/config");
+        const data = await res.json();
+        if (!data.ok || !data.config) return;
+        const c = data.config;
+        if (c.SUB2API_BASE_URL) $("#SUB2API_BASE_URL").value = c.SUB2API_BASE_URL;
+        if (c.SUB2API_GROUP_NAME) $("#SUB2API_GROUP_NAME").value = c.SUB2API_GROUP_NAME;
+        const keyInfo = c.SUB2API_ADMIN_API_KEY || {};
+        sub2apiKeyIsSet = !!keyInfo.set;
+        const hint = $("#hint_SUB2API_KEY");
+        if (keyInfo.set) {
+          $("#SUB2API_ADMIN_API_KEY").placeholder = "已保存: " + (keyInfo.masked || "****") + "（留空则保持不变）";
+          $("#SUB2API_ADMIN_API_KEY").value = "";
+          if (hint) hint.textContent = "密钥已配置，留空保存可保持原值";
+        } else {
+          $("#SUB2API_ADMIN_API_KEY").placeholder = "后台生成的管理员 Key";
+          if (hint) hint.textContent = "尚未配置管理员 Key";
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    async function loadSub2apiPresets() {
+      try {
+        const res = await fetch("/api/convert/presets");
+        const data = await res.json();
+        if (!data.ok) return;
+        if (!$("#sub2apiInput").value) {
+          $("#sub2apiInput").value = data.default_input || "";
+        }
+        if (!$("#sub2apiOutput").value) {
+          $("#sub2apiOutput").placeholder = data.default_output || "sub2api_accounts_import.json";
+        }
+        const box = $("#sub2apiPresets");
+        box.innerHTML = "";
+        (data.presets || []).forEach((p) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-secondary";
+          btn.style.cssText = "padding:6px 10px;font-size:.8rem";
+          btn.textContent = p.label;
+          btn.title = p.path;
+          btn.addEventListener("click", () => {
+            $("#sub2apiInput").value = p.path;
+            scanSub2api();
+          });
+          box.appendChild(btn);
+        });
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function renderSub2apiScan(data) {
+      const table = $("#sub2apiScanTable");
+      const empty = $("#sub2apiScanEmpty");
+      const tbody = table.querySelector("tbody");
+      tbody.innerHTML = "";
+      const files = data.files || [];
+      $("#sub2apiScanCount").textContent = files.length + " 个文件";
+      if (!files.length) {
+        table.style.display = "none";
+        empty.style.display = "block";
+        empty.textContent = data.error
+          ? ("扫描失败: " + data.error)
+          : ("未找到可转换 JSON: " + (data.path || ""));
+        return;
+      }
+      empty.style.display = "none";
+      table.style.display = "table";
+      files.forEach((f) => {
+        const tr = document.createElement("tr");
+        const tok = (f.has_access_token ? "A" : "-") + "/" + (f.has_refresh_token ? "R" : "-");
+        tr.innerHTML = `
+          <td style="font-family:var(--mono);font-size:.78rem" title="${escapeHtml(f.path || "")}">${escapeHtml(f.name)}</td>
+          <td>${escapeHtml(f.email || "-")}</td>
+          <td>${tok}</td>
+          <td>${escapeHtml(f.type || "-")}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function fillGroupDatalist(groups) {
+      const dl = $("#sub2apiGroupList");
+      if (!dl) return;
+      dl.innerHTML = "";
+      (groups || []).forEach((g) => {
+        const opt = document.createElement("option");
+        opt.value = g.name || String(g.id || "");
+        opt.label = (g.name || "") + (g.platform ? " [" + g.platform + "]" : "") + (g.id != null ? " #" + g.id : "");
+        dl.appendChild(opt);
+      });
+    }
+
+    async function scanSub2api() {
+      const path = $("#sub2apiInput").value.trim();
+      if (!path) {
+        toast("请先填写或选择输入路径");
+        return;
+      }
+      $("#sub2apiScanEmpty").textContent = "扫描中…";
+      $("#sub2apiScanEmpty").style.display = "block";
+      $("#sub2apiScanTable").style.display = "none";
+      try {
+        const q = new URLSearchParams({
+          path,
+          recursive: $("#sub2apiRecursive").checked ? "1" : "0",
+        });
+        const res = await fetch("/api/convert/scan?" + q.toString());
+        const data = await res.json();
+        renderSub2apiScan(data);
+        if (data.ok) {
+          toast("找到 " + data.count + " 个可转换文件");
+          if (!$("#sub2apiOutput").value && data.is_dir) {
+            const base = data.path.replace(/[\\/]+$/, "");
+            $("#sub2apiOutput").placeholder = base + "\\sub2api_accounts_import.json";
+          }
+        } else {
+          toast(data.error || "扫描失败");
+        }
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    $("#btnScanSub2api").addEventListener("click", scanSub2api);
+
+    $("#btnSaveSub2apiCfg").addEventListener("click", async () => {
+      const body = sub2apiSitePayload();
+      try {
+        const res = await fetch("/api/sub2api/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          toast(data.error || "保存失败");
+          return;
+        }
+        toast("Sub2API 配置已保存");
+        await loadSub2apiConfig();
+        $("#sub2apiConnResult").textContent = "配置已写入 .env";
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+
+    $("#btnTestSub2api").addEventListener("click", async () => {
+      $("#btnTestSub2api").disabled = true;
+      $("#sub2apiConnResult").textContent = "连接测试中…";
+      try {
+        const res = await fetch("/api/sub2api/test", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(sub2apiSitePayload()),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          $("#sub2apiConnResult").textContent = "连接失败: " + (data.error || "unknown");
+          toast(data.error || "连接失败");
+          return;
+        }
+        fillGroupDatalist(data.groups || []);
+        const names = (data.groups || []).slice(0, 8).map((g) => g.name + (g.id != null ? "#" + g.id : ""));
+        $("#sub2apiConnResult").innerHTML =
+          `连接成功 <code>${escapeHtml(data.base_url || "")}</code>，共 <b>${data.group_count}</b> 个分组` +
+          (names.length ? "<br>示例: " + names.map(escapeHtml).join("、") : "");
+        toast("连接成功，" + data.group_count + " 个分组");
+      } catch (e) {
+        $("#sub2apiConnResult").textContent = e.message;
+        toast(e.message);
+      } finally {
+        $("#btnTestSub2api").disabled = false;
+      }
+    });
+
+    $("#btnLoadGroups").addEventListener("click", async () => {
+      $("#btnLoadGroups").disabled = true;
+      try {
+        const res = await fetch("/api/sub2api/groups", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(sub2apiSitePayload()),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          toast(data.error || "拉取分组失败");
+          return;
+        }
+        fillGroupDatalist(data.groups || []);
+        toast("已拉取 " + (data.count || 0) + " 个分组（可在输入框下拉选择）");
+        $("#sub2apiConnResult").textContent =
+          "分组 " + (data.count || 0) + " 个，可在「分组名称」下拉选择";
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        $("#btnLoadGroups").disabled = false;
+      }
+    });
+
+    $("#btnPickFolder").addEventListener("click", async () => {
+      $("#btnPickFolder").disabled = true;
+      toast("请在弹出的窗口中选择文件夹…");
+      try {
+        const res = await fetch("/api/convert/pick-folder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initial: $("#sub2apiInput").value.trim() }),
+        });
+        const data = await res.json();
+        if (data.ok && data.path) {
+          $("#sub2apiInput").value = data.path;
+          toast("已选择: " + data.path);
+          await scanSub2api();
+        } else {
+          toast(data.error || "未选择目录");
+        }
+      } catch (e) {
+        toast("浏览失败: " + e.message + "（可手动粘贴路径）");
+      } finally {
+        $("#btnPickFolder").disabled = false;
+      }
+    });
+
+    $("#btnConvertSub2api").addEventListener("click", async () => {
+      const input = $("#sub2apiInput").value.trim();
+      if (!input) {
+        toast("请先填写或选择输入路径");
+        return;
+      }
+      $("#btnConvertSub2api").disabled = true;
+      $("#sub2apiResult").textContent = "转换中…";
+      $("#btnDownloadSub2api").style.display = "none";
+      try {
+        const body = {
+          input,
+          auth_dir: input,
+          output: $("#sub2apiOutput").value.trim() || null,
+          concurrency: Number($("#sub2apiConcurrency").value || 3),
+          priority: Number($("#sub2apiPriority").value || 50),
+          recursive: $("#sub2apiRecursive").checked,
+        };
+        const res = await fetch("/api/convert/sub2api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          $("#sub2apiResult").textContent = "失败: " + (data.error || "unknown");
+          toast(data.error || "转换失败");
+          return;
+        }
+        lastSub2apiOutput = data.output || "";
+        $("#sub2apiResult").innerHTML =
+          `转换成功 <b>${data.count}</b> 个账号<br>输出: <code>${escapeHtml(data.output)}</code><br>` +
+          `可点「一键导入到 Sub2API」自动推送到你的站点。`;
+        if (lastSub2apiOutput) {
+          const a = $("#btnDownloadSub2api");
+          a.href = "/api/convert/download?path=" + encodeURIComponent(lastSub2apiOutput);
+          a.style.display = "inline-block";
+        }
+        const preview = {
+          accounts: data.accounts,
+          errors: data.errors || [],
+          output: data.output,
+        };
+        const pre = $("#sub2apiPreview");
+        pre.style.display = "block";
+        pre.textContent = JSON.stringify(preview, null, 2);
+        toast("转换完成: " + data.count + " 个账号");
+        await scanSub2api();
+      } catch (e) {
+        $("#sub2apiResult").textContent = e.message;
+        toast(e.message);
+      } finally {
+        $("#btnConvertSub2api").disabled = false;
+      }
+    });
+
+    $("#btnImportSub2api").addEventListener("click", async () => {
+      const input = $("#sub2apiInput").value.trim();
+      if (!input) {
+        toast("请先填写或选择输入路径");
+        return;
+      }
+      const site = $("#SUB2API_BASE_URL").value.trim();
+      const key = $("#SUB2API_ADMIN_API_KEY").value.trim();
+      if (!site) {
+        toast("请填写 Sub2API 站点地址");
+        return;
+      }
+      if (!key && !sub2apiKeyIsSet) {
+        toast("请填写管理员 API Key");
+        return;
+      }
+      const group = $("#SUB2API_GROUP_NAME").value.trim();
+      if (!group) {
+        if (!confirm("未填写分组名称，账号将不绑定特定分组，是否继续？")) return;
+      }
+
+      $("#btnImportSub2api").disabled = true;
+      $("#btnConvertSub2api").disabled = true;
+      $("#sub2apiResult").textContent = "正在转换并导入到 Sub2API…";
+      $("#btnDownloadSub2api").style.display = "none";
+      try {
+        const body = {
+          ...sub2apiSitePayload(),
+          input,
+          auth_dir: input,
+          output: $("#sub2apiOutput").value.trim() || null,
+          concurrency: Number($("#sub2apiConcurrency").value || 3),
+          priority: Number($("#sub2apiPriority").value || 50),
+          recursive: $("#sub2apiRecursive").checked,
+          save_json: $("#sub2apiSaveJson").checked,
+          save_config: true,
+          method: "batch",
+        };
+        const res = await fetch("/api/sub2api/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          $("#sub2apiResult").textContent = "导入失败: " + (data.error || "unknown");
+          toast(data.error || "导入失败");
+          const pre = $("#sub2apiPreview");
+          pre.style.display = "block";
+          pre.textContent = JSON.stringify(data, null, 2);
+          return;
+        }
+        lastSub2apiOutput = data.output || "";
+        const g = data.group || {};
+        $("#sub2apiResult").innerHTML =
+          `导入完成<br>` +
+          `站点: <code>${escapeHtml(data.base_url || site)}</code><br>` +
+          `分组: <b>${escapeHtml(g.name || group || "未指定")}</b>` +
+          (g.id != null ? ` (id=${g.id})` : "") + `<br>` +
+          `转换 <b>${data.converted}</b> · 成功 <b>${data.success ?? "-"}</b> · 失败 <b>${data.failed ?? 0}</b>` +
+          (data.output ? `<br>本地 JSON: <code>${escapeHtml(data.output)}</code>` : "");
+        if (lastSub2apiOutput) {
+          const a = $("#btnDownloadSub2api");
+          a.href = "/api/convert/download?path=" + encodeURIComponent(lastSub2apiOutput);
+          a.style.display = "inline-block";
+        }
+        const pre = $("#sub2apiPreview");
+        pre.style.display = "block";
+        pre.textContent = JSON.stringify(
+          {
+            message: data.message,
+            group: data.group,
+            success: data.success,
+            failed: data.failed,
+            accounts: data.accounts,
+            convert_errors: data.convert_errors,
+            import_result: data.import_result,
+          },
+          null,
+          2
+        );
+        toast(data.message || "导入完成");
+        await loadSub2apiConfig();
+      } catch (e) {
+        $("#sub2apiResult").textContent = e.message;
+        toast(e.message);
+      } finally {
+        $("#btnImportSub2api").disabled = false;
+        $("#btnConvertSub2api").disabled = false;
+      }
+    });
+
+    // Quota
+    $("#btnProbe").addEventListener("click", async () => {
+      $("#btnProbe").disabled = true;
+      toast("正在探测…");
+      try {
+        const res = await fetch("/api/quota-probe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ include_disabled: $("#include_disabled").checked }),
+        });
+        const data = await res.json();
+        const rows = data.results || [];
+        const table = $("#quotaTable");
+        const empty = $("#quotaEmpty");
+        const tbody = table.querySelector("tbody");
+        tbody.innerHTML = "";
+        if (!rows.length) {
+          table.style.display = "none";
+          empty.style.display = "block";
+          empty.textContent = data.message || "无结果";
+          return;
+        }
+        empty.style.display = "none";
+        table.style.display = "table";
+        rows.forEach((r) => {
+          const tr = document.createElement("tr");
+          const note = r.error
+            ? r.error
+            : r.code || (r.actual_tokens != null
+              ? `耗尽 actual/limit=${r.actual_tokens}/${r.limit_tokens}`
+              : (r.model || ""));
+          tr.innerHTML = `
+            <td>${escapeHtml(r.email_masked || r.email || "-")}</td>
+            <td style="font-family:var(--mono);font-size:.78rem">${escapeHtml(r.file || "")}</td>
+            <td>${r.status ?? "-"}</td>
+            <td>${r.remaining_tokens ?? "--"}</td>
+            <td>${r.limit_tokens ?? "--"}</td>
+            <td style="font-size:.8rem;color:var(--muted)">${escapeHtml(String(note || ""))}</td>`;
+          tbody.appendChild(tr);
+        });
+        toast("探测完成");
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        $("#btnProbe").disabled = false;
+      }
+    });
+
+    // boot
+    loadConfig();
+    pollJob();
+    pollTimer = setInterval(pollJob, 800);
+  </script>
+</body>
+</html>
